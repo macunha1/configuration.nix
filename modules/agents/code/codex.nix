@@ -185,6 +185,8 @@ let
   codexManagedSettings = {
     inherit (config.modules.agents.code.codex) model;
     model_reasoning_effort = config.modules.agents.code.codex.modelReasoningEffort;
+    approval_policy = config.modules.agents.code.codex.approvalPolicy;
+    sandbox_mode = config.modules.agents.code.codex.sandboxMode;
     tui = {
       alternate_screen = "never";
       theme = config.modules.agents.code.codex.theme;
@@ -271,6 +273,26 @@ in
       ];
       default = "high";
       description = "Default Codex model reasoning effort.";
+    };
+
+    approvalPolicy = mkOption {
+      type = types.enum [
+        "untrusted"
+        "on-request"
+        "never"
+      ];
+      default = "never";
+      description = "Default Codex command approval policy.";
+    };
+
+    sandboxMode = mkOption {
+      type = types.enum [
+        "read-only"
+        "workspace-write"
+        "danger-full-access"
+      ];
+      default = "danger-full-access";
+      description = "Default Codex filesystem and network sandbox policy.";
     };
 
     theme = mkOption {
