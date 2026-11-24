@@ -28,7 +28,10 @@ _:
     shell = {
       grep.enable = true;
       devenv.enable = true;
-      git.enable = true;
+      git = {
+        enable = true;
+        credentialManager.enable = true;
+      };
       zsh.enable = true;
       direnv.enable = true;
       fzf.enable = true;
