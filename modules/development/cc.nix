@@ -4,7 +4,7 @@
 #
 # Linux: user.packages.
 # Darwin: home.packages.
-# languageServer: ccls appended via optionals to avoid mkIf-in-list antipattern.
+# languageServer: ccls and its registry contribution share the parent/server gates.
 
 {
   config,

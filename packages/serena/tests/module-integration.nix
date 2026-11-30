@@ -122,6 +122,11 @@ let
         ]
     ) providerCases;
   checkGates = evaluate: builtins.listToAttrs (casesFor evaluate);
+  defaultsEnabled =
+    config:
+    lib.all (
+      provider: builtins.hasAttr provider.key config.modules.agents.integrations.languageServers
+    ) providerCases;
   withoutSerena = homeWith { modules.agents.mcp.serena.enable = lib.mkForce false; };
   renderer = import ../../../lib/modules/agents/integrations.nix { inherit lib; };
   rendered =
@@ -167,13 +172,14 @@ let
       ];
     }
   );
-  withCcls = linuxWith { modules.development.cc.languageServer.enable = lib.mkForce true; };
   withoutGrep = homeWith { modules.shell.grep.enable = lib.mkForce false; };
   withoutLinuxGrep = linuxWith { modules.shell.grep.enable = lib.mkForce false; };
 in
 {
   darwin = checkGates homeWith;
   linux = checkGates linuxWith;
+  darwinDefaultsEnabled = defaultsEnabled home.config;
+  linuxDefaultsEnabled = defaultsEnabled linux.config;
   consumerDisabled = !(withoutSerena.modules.agents.integrations.mcpServers ? serena);
   bothAgentsUseManagedServer =
     (rendered "codex").serena.command == (rendered "claude").serena.command;
@@ -196,7 +202,7 @@ in
     );
   existingChoicesPreserved =
     home.config.modules.agents.integrations.languageServers.python.package.pname == "zuban"
-    && withCcls.modules.agents.integrations.languageServers.cpp_ccls.package.pname == "ccls"
+    && linux.config.modules.agents.integrations.languageServers.cpp_ccls.package.pname == "ccls"
     &&
       linux.config.modules.agents.integrations.languageServers.typescript.package.pname
       == "javascript-typescript-langserver";

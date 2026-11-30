@@ -29,8 +29,8 @@ let
   vimrcSrc = pkgs.fetchFromGitHub {
     owner = "macunha1";
     repo = "definitely-not-vimrc";
-    rev = "1605951cb69c913d3afd8b5a12bbacee0783ba1e";
-    hash = "sha256-xAOo79WTbZ19XNqwHFxPZ6dAvtMXEubvxeH8W2MErYA=";
+    rev = "d6015961ed5dbab784ff02bca11a87b508efb0ce";
+    hash = "sha256-wOqpNDBsZ7dYuIgtyGq3JbPV0CcjJY7wKXwX5QxJ/F0=";
   };
 
   # Bootstrap vim-plug separately from the read-only configuration source.

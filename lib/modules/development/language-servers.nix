@@ -72,10 +72,19 @@ in
   # Each caller declares these options under its own languageServer attribute.
   mkLanguageServerOptions =
     { config, ... }@defaults:
-    lib.mapAttrs (
-      name: option:
-      option // lib.optionalAttrs (builtins.hasAttr name defaults) { default = defaults.${name}; }
-    ) (serverOptions config // { enable = lib.mkEnableOption "the selected language server"; });
+    lib.mapAttrs
+      (
+        name: option:
+        option // lib.optionalAttrs (builtins.hasAttr name defaults) { default = defaults.${name}; }
+      )
+      (
+        serverOptions config
+        // {
+          enable = lib.mkEnableOption "the selected language server" // {
+            default = true;
+          };
+        }
+      );
 
   # The provider's gate owns package installation and its derived contribution.
   mkLanguageServerContribution =

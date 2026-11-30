@@ -37,30 +37,15 @@ _:
       cc.enable = true;
       elixir.enable = true;
 
-      python = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      python.enable = true;
 
-      lua = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      lua.enable = true;
 
-      rust = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      rust.enable = true;
 
-      go = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      go.enable = true;
 
-      node = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      node.enable = true;
     };
 
     networking = {

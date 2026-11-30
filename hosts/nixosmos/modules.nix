@@ -61,45 +61,18 @@ _:
     };
 
     development = {
-      nix = {
-        enable = true;
-        languageServer.enable = true;
-      };
-      bash = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      nix.enable = true;
+      bash.enable = true;
       cc.enable = true;
-      elixir = {
-        enable = true;
-        languageServer.enable = true;
-      };
-      java.enable = true;
-
-      python = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      elixir.enable = true;
+      python.enable = true;
+      rust.enable = true;
+      go.enable = true;
+      node.enable = true;
 
       lua = {
         enable = true;
         jit.enable = true;
-        languageServer.enable = true;
-      };
-
-      rust = {
-        enable = true;
-        languageServer.enable = true;
-      };
-
-      go = {
-        enable = true;
-        languageServer.enable = true;
-      };
-
-      node = {
-        enable = true;
-        languageServer.enable = true;
       };
     };
 
@@ -122,18 +95,10 @@ _:
       kubernetes = {
         enable = true;
         helm.enable = true;
-        languageServer.enable = true;
-        helm.languageServer.enable = true;
       };
 
-      ansible = {
-        enable = true;
-        languageServer.enable = true;
-      };
-      terraform = {
-        enable = true;
-        languageServer.enable = true;
-      };
+      ansible.enable = true;
+      terraform.enable = true;
     };
 
     shell = {
