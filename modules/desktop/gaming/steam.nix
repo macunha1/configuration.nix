@@ -36,6 +36,14 @@ in
   };
 
   config = mkIf config.modules.desktop.gaming.steam.enable {
+    warnings =
+      optional (
+        !config.modules.hardware.video.enable
+      ) "Steam is enabled but the video module isn't. Nix won't install the required video libraries."
+      ++ optional (
+        !config.modules.hardware.audio.enable
+      ) "Steam is enabled but the audio module isn't. Nix won't install the required audio libraries.";
+
     # NOTE: config.modules.hardware corresponds to modules in this repository,
     # they are subject to config.modules.hardware.{audio,video}.enable BEFORE
     # evaluating the following. i.e.: video and audio MUST be enabled to install
@@ -44,19 +52,11 @@ in
     # Enjoy the UNOBTRUSIVE BEAUTY of a FP language!
     modules.hardware = {
       video = {
-        enable = trivial.warnIf (!config.modules.hardware.video.enable) ''
-          Steam is enabled but the video module isn't. Nix won't install
-              the required video libraries'' config.modules.hardware.video.enable;
-
         support32Bit.enable = true;
         extra32BitPackages = with pkgs.pkgsi686Linux; [ libva ];
       };
 
       audio = {
-        enable = trivial.warnIf (!config.modules.hardware.audio.enable) ''
-          Steam is enabled but the audio module isn't. Nix won't install
-              the required audio libraries'' config.modules.hardware.audio.enable;
-
         support32Bit.enable = true;
       };
     };
@@ -73,7 +73,7 @@ in
         desktopName = "Steam";
         icon = "steam";
         exec = "steam";
-        terminal = "false";
+        terminal = false;
         categories = [
           "Network"
           "FileTransfer"
@@ -90,6 +90,6 @@ in
     # Let's not wait for a mental breakdown and increase it already
     #
     # Ref: https://github.com/zfigura/wine/blob/esync/README.esync
-    systemd.extraConfig = "DefaultLimitNOFILE=1048576";
+    systemd.settings.Manager.DefaultLimitNOFILE = 1048576;
   };
 }

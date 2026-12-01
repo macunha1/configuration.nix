@@ -45,10 +45,10 @@ in
 
       example = literalExpression ''
         with pkgs.pkgsi686Linux; [
-          vaapiIntel
+          intel-vaapi-driver
           libvdpau-va-gl
-          vaapiVdpau
-        ]";
+          libva-vdpau-driver
+        ]
       '';
 
       description = ''
@@ -86,7 +86,7 @@ in
 
       # NVidia TUI Process Manager, similar to htop.
       # Ref: https://github.com/Syllo/nvtop
-      user.packages = [ pkgs.nvtopPackages.nvidia ];
+      user.packages = [ pkgs.nvtop ];
 
       environment.systemPackages = with pkgs; [
         # Enforce XDG base dir spec on nvidia settings

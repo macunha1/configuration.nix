@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794483170,
-        "narHash": "sha256-xgWdkQaOoD7Rt4T6AJxePKK/+ARG8om0FMl0r83Mm40=",
+        "lastModified": 1796029803,
+        "narHash": "sha256-0Zetg2NMzc9jIBCOwNcZFMJLIfCSli19zRrk/peAr1c=",
         "owner": "macunha1",
         "repo": "awesomewm-screenlock-plugin",
-        "rev": "b560b60287f678d1cf7c73995d1e61288bb2f003",
+        "rev": "216ed8bbe6b9970a4cdb9c6007bd170d49ca3cc5",
         "type": "github"
       },
       "original": {
@@ -146,11 +146,11 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1796021741,
-        "narHash": "sha256-wVKRygkglnL36qCklFn2QxLNzCB3GudKURU1E7Ublg0=",
+        "lastModified": 1796071935,
+        "narHash": "sha256-SXSBcsnEspUrfKBFyf+GVJJPwutacW7g38J1DRE05Ik=",
         "owner": "nix-community",
         "repo": "emacs-overlay",
-        "rev": "e13c4a64f3fde141b3063e4a75ed8950c1c53745",
+        "rev": "31704f7641a589b4a3f0ce616bb8bf96df9379b1",
         "type": "github"
       },
       "original": {
@@ -286,11 +286,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795827905,
-        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "lastModified": 1796066311,
+        "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
         "type": "github"
       },
       "original": {

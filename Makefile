@@ -48,6 +48,9 @@ NIXOS_REBUILD := nixos-rebuild
 define NIX_CONFIG
 warn-dirty = false
 flake-registry =
+# Nested activation and rebuild commands must inherit the same build limits.
+max-jobs = $(BUILD_JOBS)
+cores = $(BUILD_CORES)
 endef
 export NIX_CONFIG
 
