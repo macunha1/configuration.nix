@@ -15,7 +15,9 @@ let
 
   enabledUnfreePackages =
     optionals config.modules.agents.code.claude.enable [ "claude-code" ]
-    ++ optionals config.modules.networking.terraform.enable [ "terraform-bin" ]
+    ++ optionals config.modules.networking.terraform.enable [
+      (getName config.modules.networking.terraform.package)
+    ]
     ++ optionals config.modules.networking.vagrant.enable [ "vagrant" ]
     ++ optionals config.modules.hardware.video.nvidia.enable [
       "cuda_nvml_dev"

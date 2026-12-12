@@ -92,6 +92,7 @@
           pkg:
           builtins.elem (lib.getName pkg) [
             "claude-code"
+            "terraform"
             "terraform-bin"
           ];
       };

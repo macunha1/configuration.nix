@@ -67,6 +67,8 @@ let
     hash = "sha256-00fLxHX0WadJ1RXBfp8CVc377kxFmB2bZZjmRHuOZLQ=";
   };
 
+  terraformBin = config.modules.networking.terraform.package;
+
   # Implement a Terraform wrapper, with a pass-backed secret store for the API
   # tokens. Tokens are expected to be inside `tokens/terraform/<TF_URL>` e.g.:
   # `tokens/terraform/app.terraform.io` for HashiCorp Terraform Cloud.
@@ -75,15 +77,6 @@ let
   # [2] support XDG config dirs (i.e.: workaround enforced ~/.terraform.d/ for
   # the credentials), allowing to set TF_CLI_CONFIG_FILE and keep that
   # unambiguous.
-  # Prefer the repo-pinned upstream binary where it exists, but keep ARM hosts
-  # evaluable by falling back to nixpkgs' Terraform package.
-  pinnedTerraform = pkgs.callPackage ../../packages/terraform-bin.nix { };
-  terraformBin =
-    if lib.meta.availableOn pkgs.stdenv.hostPlatform pinnedTerraform then
-      pinnedTerraform
-    else
-      pkgs.terraform;
-
   terraformWrapper = pkgs.writeScriptBin "terraform" ''
     #!${pkgs.stdenv.shell}
     ${generatedFileWarning { file = ./terraform.nix; }}
@@ -173,6 +166,16 @@ let
 in
 {
   options.modules.networking.terraform = {
+    package = mkOption {
+      type = types.package;
+      default =
+        if lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.my.terraform-bin then
+          pkgs.my.terraform-bin
+        else
+          pkgs.terraform;
+      description = "Terraform CLI used by the wrapper, the unwrapped installation, and terraform-ls.";
+    };
+
     languageServer = mkLanguageServerOptions {
       config = config.modules.networking.terraform.languageServer;
       package = pkgs.terraform-ls;

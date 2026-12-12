@@ -71,6 +71,9 @@ in
       displayManager.ly = {
         enable = true;
         x11Support = true;
+
+        # Nixpkgs sets x_vt, but its Ly service still reads tty to construct /dev/tty1.
+        settings.tty = 1;
       };
 
       xserver = {

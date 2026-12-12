@@ -33,6 +33,7 @@ let
   };
 
   homeManagerConfig = if isDarwin then config else config.home-manager.users.${config.user.name};
+  codexCli = config.modules.agents.code.codex.package;
 
   codexConfigHome =
     replaceStrings
@@ -64,10 +65,10 @@ let
     for argument in "$@"; do
       case "$argument" in
         -p|--profile|--profile=*)
-          exec ${pkgs.codex}/bin/codex "$@"
+          exec ${codexCli}/bin/codex "$@"
           ;;
         -h|--help|-V|--version)
-          exec ${pkgs.codex}/bin/codex "$@"
+          exec ${codexCli}/bin/codex "$@"
           ;;
         prompt-input)
           debug_prompt_input=true
@@ -82,27 +83,27 @@ let
 
     case "$codex_command" in
       login|logout|plugin|app-server|remote-control|app|completion|update|doctor|apply|cloud|exec-server|features|help|agents)
-        exec ${pkgs.codex}/bin/codex "$@"
+        exec ${codexCli}/bin/codex "$@"
         ;;
       debug)
         if [[ "$debug_prompt_input" != true ]]; then
-          exec ${pkgs.codex}/bin/codex "$@"
+          exec ${codexCli}/bin/codex "$@"
         fi
         ;;
     esac
 
-    exec ${pkgs.codex}/bin/codex ${escapeShellArgs codexConfigOverrides} "$@"
+    exec ${codexCli}/bin/codex ${escapeShellArgs codexConfigOverrides} "$@"
   '';
 
   codexPackage = pkgs.symlinkJoin {
-    name = "codex-${pkgs.codex.version}-nix-managed";
-    paths = [ pkgs.codex ];
+    name = "codex-${codexCli.version}-nix-managed";
+    paths = [ codexCli ];
     postBuild = ''
       ln -sfn ${codexConfigWrapper} "$out/bin/codex"
     '';
   };
 
-  codexPackages = [ (if isDarwin then codexPackage else pkgs.codex) ];
+  codexPackages = [ (if isDarwin then codexPackage else codexCli) ];
 
   codexEnvVars = {
     CODEX_HOME = config.modules.agents.code.codex.configHome;
@@ -251,6 +252,16 @@ in
       default = false;
     };
 
+    package = mkOption {
+      type = types.package;
+      default =
+        if versionAtLeast pkgs.codex.version pkgs.my.codex-bin.version then
+          pkgs.codex
+        else
+          pkgs.my.codex-bin;
+      description = "Codex CLI used for interactive sessions and the remote-control service.";
+    };
+
     configHome = mkOption {
       type = with types; either str path;
       default = xdg.concrete.config "codex";
@@ -259,7 +270,7 @@ in
 
     model = mkOption {
       type = types.str;
-      default = "gpt-6.2-astra";
+      default = "gpt-6.3-astra";
       description = "Default Codex model.";
     };
 
@@ -345,7 +356,7 @@ in
                 Environment = [
                   "CODEX_HOME=${codexConfigHome}"
                 ];
-                ExecStart = "${pkgs.codex}/bin/codex remote-control start";
+                ExecStart = "${codexCli}/bin/codex remote-control start";
                 RemainAfterExit = true;
                 Type = "oneshot";
               };
