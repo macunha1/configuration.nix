@@ -281,8 +281,9 @@ in
         "medium"
         "high"
         "xhigh"
+        "max"
       ];
-      default = "high";
+      default = "max";
       description = "Default Codex model reasoning effort.";
     };
 
