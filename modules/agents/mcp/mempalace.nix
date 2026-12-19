@@ -30,52 +30,20 @@ let
     inherit config isDarwin;
   };
 
-  homeManagerConfig = if isDarwin then config else config.home-manager.users.${config.user.name};
+  mempalaceCli = getExe' config.modules.agents.mcp.mempalace.package "mempalace";
 
-  mempalaceVersion = "3.11.0";
-  # onnxruntime wheels do not yet support the development module's Python 3.15.
-  mempalacePython = pkgs.python314;
-  mempalaceConfigHome = "${homeManagerConfig.xdg.configHome}/mempalace";
-
-  pythonRuntimeEnv = optionalString (!isDarwin) ''
-    export LD_LIBRARY_PATH="${
-      makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]
-    }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  '';
-
-  mempalaceRuntimeEnv = ''
-    ${pythonRuntimeEnv}
-    ${pkgs.coreutils}/bin/install -d -m 0700 ${escapeShellArg mempalaceConfigHome}
-  '';
-
-  mempalacePackage = pkgs.writeShellApplication {
-    name = "mempalace";
-    runtimeInputs = [ mempalacePython ];
-
-    text = ''
-      ${mempalaceRuntimeEnv}
-      exec ${config.modules.development.python.packageManagerRunCommand} \
-        --python "${getExe mempalacePython}" \
-        --from mempalace==${mempalaceVersion} mempalace "$@"
-    '';
-  };
-
-  mempalaceMcpPackage = pkgs.writeShellApplication {
-    name = "mempalace-mcp";
-    runtimeInputs = [ mempalacePython ];
-
-    text = ''
-      ${mempalaceRuntimeEnv}
-      exec ${config.modules.development.python.packageManagerRunCommand} \
-        --python "${getExe mempalacePython}" \
-        --from mempalace==${mempalaceVersion} mempalace-mcp "$@"
-    '';
-  };
-
-  mempalacePackages = [
-    mempalacePackage
-    mempalaceMcpPackage
-  ];
+  mempalaceHome =
+    { config, lib, ... }:
+    let
+      configHome = "${config.xdg.configHome}/mempalace";
+    in
+    {
+      # Hook state and locks still use ~/.mempalace even with XDG configuration.
+      home.file.".mempalace".source = config.lib.file.mkOutOfStoreSymlink configHome;
+      home.activation.prepareMempalace = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${pkgs.coreutils}/bin/install -d -m 0700 ${escapeShellArg configHome}
+      '';
+    };
 
   mempalaceEnvVars = {
     MEMPALACE_PALACE_PATH = config.modules.agents.mcp.mempalace.palacePath;
@@ -87,7 +55,7 @@ let
       payload="$(${pkgs.coreutils}/bin/cat)"
       (
         ${pkgs.coreutils}/bin/printf '%s' "$payload" \
-          | ${mempalacePackage}/bin/mempalace hook run --hook session-end --harness ${harness}
+          | ${mempalaceCli} hook run --hook session-end --harness ${harness}
       ) >/dev/null 2>&1 </dev/null &
       disown 2>/dev/null || true
       ${pkgs.coreutils}/bin/printf '{}'
@@ -103,7 +71,7 @@ let
       Stop = [
         {
           hooks = [
-            (mkCommandHook "${mempalacePackage}/bin/mempalace hook run --hook stop --harness ${harness}" 30)
+            (mkCommandHook "${mempalaceCli} hook run --hook stop --harness ${harness}" 30)
           ];
         }
       ];
@@ -117,7 +85,7 @@ let
       PreCompact = [
         {
           hooks = [
-            (mkCommandHook "${mempalacePackage}/bin/mempalace hook run --hook precompact --harness ${harness}" 90)
+            (mkCommandHook "${mempalaceCli} hook run --hook precompact --harness ${harness}" 90)
           ];
         }
       ];
@@ -130,6 +98,12 @@ in
       default = false;
     };
 
+    package = mkOption {
+      type = types.package;
+      default = pkgs.my.mempalace;
+      description = "MemPalace package providing the CLI, hooks and MCP server.";
+    };
+
     palacePath = mkOption {
       type = with types; either str path;
       default = xdg.concrete.data "mempalace/palace";
@@ -139,11 +113,9 @@ in
 
   config = mkIf config.modules.agents.mcp.mempalace.enable (mkMerge [
     {
-      modules.development.python.enable = true;
-
       modules.agents.integrations = {
         mcpServers.mempalace = {
-          command = "${mempalaceMcpPackage}/bin/mempalace-mcp";
+          command = getExe' config.modules.agents.mcp.mempalace.package "mempalace-mcp";
           env = mempalaceEnvVars;
           agents.codex.settings = {
             required = false;
@@ -164,15 +136,20 @@ in
           };
         };
       };
-
-      # MemPalace hard-codes ~/.mempalace. Keep that compatibility path
-      # declarative while storing newly-created configuration under XDG.
-      home.file.".mempalace".source = homeManagerConfig.lib.file.mkOutOfStoreSymlink mempalaceConfigHome;
     }
+
+    (
+      if isDarwin then
+        mempalaceHome { inherit config lib; }
+      else
+        {
+          home-manager.users.${config.user.name} = mempalaceHome;
+        }
+    )
 
     (platformPackages {
       inherit isDarwin;
-      packages = mempalacePackages;
+      packages = [ config.modules.agents.mcp.mempalace.package ];
     })
 
     (platformEnv {
