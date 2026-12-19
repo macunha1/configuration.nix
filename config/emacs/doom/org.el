@@ -14,12 +14,10 @@
 ;;   stdout/ideas/box        screened ideas ready for research or execution
 ;;   stdout                  publishable output derived from the system
 ;;
-;; The goal is retrieval and reuse, not accumulation: revisit captured material,
-;; enrich and connect it, then move it toward the appropriate durable area.
-;; Preserve old material when reorganizing so past decisions, failures, and
-;; progress remain available as evidence.
+;; Keep the decision in the brief and its next action in the agenda. Link the
+;; two so completing a task doesn't bury the reason we took it on.
 ;;
-;; Start with `M-x org-capture', then choose a template key:
+;; Choose a template in `M-x org-capture'.
 ;;   n    transient note -> external-brain/notes/<year>/index.org :: INBOX
 ;;   i    fleeting idea -> external-brain/ideas/parking-lot/<year>/index.org
 ;;   j    journal entry -> external-brain/journal/<year>/index.org
@@ -29,19 +27,16 @@
 ;;   w t  work task -> external-brain/agenda/work.org :: CAPTURED
 ;;   w l  completed-work log -> external-brain/logs/<year>/index.org
 ;;
-;; The parking lot is deliberately low-friction: capture a distracting thought
-;; without leaving the current task. During review, discard it, enrich it into a
-;; durable Hippocampus note, or promote a viable project manually to
-;; stdout/ideas/box. The promotion step is intentionally not automated because
-;; the Ideas Box is the screened staging area before research and execution.
-;; See hippocampus/notes/productivity/ideas-boxes.org for the complete model:
-;; Parking Lot -> Ideas Box -> private or public production.
+;; Park a distracting idea with i or w i and return to the current task.
+;; During review, decide whether to drop it, develop a note or promote a
+;; project by hand. See hippocampus/notes/productivity/ideas-boxes.org.
 ;;
-;; Run `M-x org-agenda' and select:
+;; Choose a view in `M-x org-agenda'.
 ;;   o  overview across deadlines, priorities, projects, WAIT, and MAYBE
 ;;   w  active work projects from agenda/work.org
 ;;   p  active personal projects from agenda/index.org
 ;;   f  the Someday/Maybe backlog
+;;   r  weekly review of captures, projects and links across the three areas
 
 ;; Org mode and the gang {{
 (setq org-base-directory "~/Workspace/org-mode"
@@ -58,26 +53,30 @@
                                                     org-directory)
       +org-capture-personal-todo-file (expand-file-name "agenda/index.org"
                                                         org-directory)
-      +org-capture-logs-file (expand-file-name (format-time-string
-                                                "logs/%Y/index.org")
-                                               org-directory)
-      +org-capture-ideas-file (expand-file-name (format-time-string
-                                                 "ideas/parking-lot/%Y/index.org")
-                                                org-directory)
-      +org-capture-work-ideas-file (expand-file-name (format-time-string
-                                                      "ideas/parking-lot/%Y/work.org")
-                                                     org-directory)
-      +org-capture-work-notes-file  (expand-file-name (format-time-string
-                                                       "notes/%Y/work.org")
-                                                      org-directory)
-
       ;; Doom Emacs variables with custom values
       +org-capture-todo-file "agenda/captured.org"
-      +org-capture-projects-file "projects/captured.org"
+      +org-capture-projects-file "projects/captured.org")
 
-      ;; Same as the Org Journal file specified below
-      +org-capture-journal-file (format-time-string "journal/%Y/index.org")
-      +org-capture-notes-file (format-time-string "notes/%Y/index.org"))
+;; A daemon can outlive the year. Doom needs filenames during startup, while
+;; Org can resolve the same paths again when we capture the first January note.
+(defun mc/org-refresh-capture-defaults ()
+  "Keep Doom's note and journal paths in sync with the current year."
+  (setq +org-capture-notes-file (format-time-string "notes/%Y/index.org")
+        org-default-notes-file (expand-file-name +org-capture-notes-file org-directory)
+        +org-capture-journal-file (expand-file-name (format-time-string "journal/%Y/index.org")
+                                                   org-directory)))
+
+(mc/org-refresh-capture-defaults)
+
+(defun mc/org-capture-year-file (target)
+  "Resolve TARGET for this capture and create only its parent directory."
+  (mc/org-refresh-capture-defaults)
+  (let ((file (pcase target
+                ('notes org-default-notes-file)
+                ('journal +org-capture-journal-file)
+                (_ (expand-file-name (format-time-string target) org-directory)))))
+    (make-directory (file-name-directory file) t)
+    file))
 
 (setq org-journal-dir (expand-file-name "journal" org-directory)
       org-journal-file-format "%Y/index.org"
@@ -90,8 +89,8 @@
 (after! org-agenda (org-super-agenda-mode))
 
 ;; TODO is actionable now, MAYBE belongs to a future review, and WAIT requires
-;; external input. Add a PROJECT property to group related work in the overview;
-;; add the gotd tag to make the day's primary outcome visible near the top.
+;; external input. PROJECT groups related work. The gotd tag highlights the
+;; day's primary outcome. Discard hidden examples before any group claims them.
 (after! org (setq org-todo-keywords (append '((sequence "TODO(t)" "MAYBE(m)" "WAIT(w)" "|" "DONE(d)"))
                                             org-todo-keywords)
                   org-todo-keyword-faces '(("TODO" . org-todo)
@@ -109,9 +108,11 @@
       org-agenda-compact-blocks t)
 
 (setq org-agenda-custom-commands
-      '(("o" "Overview"
+      '(("r" "Weekly review" mc/org-weekly-review "")
+        ("o" "Overview"
          ((alltodo nil ((org-super-agenda-groups
-                         '((:name "Overdue"
+                         '((:discard (:tag "hide"))
+                           (:name "Overdue"
                             :deadline past
                             :face error
                             :order 0)
@@ -135,12 +136,9 @@
                             :order 90)))))))
         ("w" "On-going Work Projects"
          ((todo nil ((org-super-agenda-groups
-                      '((:name "Hide future Projects"
-                         :discard (:todo "MAYBE"))
-                        (:name "Filter by Path"
-                         :discard (:not (:file-path "work.org")))
-                        (:name "Discard hidden entries"
-                         :discard (:tag ("hide")))
+                      '((:discard (:tag "hide"))
+                        (:discard (:todo "MAYBE"))
+                        (:discard (:not (:file-path "work.org")))
                         (:name "High Priority"
                          :priority "A")
                         (:name "Overdue"
@@ -151,38 +149,148 @@
                          :auto-parent)))))))
         ("p" "On-going Personal Projects"
          ((todo nil ((org-super-agenda-groups
-                      '((:name "Hide future Projects"
-                         :discard (:todo "MAYBE"))
-                        (:name "Filter by Path"
-                         :discard (:not (:file-path "index.org")))
+                      '((:discard (:tag "hide"))
+                        (:discard (:todo "MAYBE"))
+                        (:discard (:not (:file-path "index.org")))
                         (:name "On-going Projects"
                          :auto-parent)))))))
         ("f" "Future (Someday/Maybe only)"
          ((todo nil ((org-super-agenda-groups
-                      '((:name "Someday/Maybe only"
-                         :discard (:not (:todo "MAYBE")))
+                      '((:discard (:tag "hide"))
+                        (:discard (:not (:todo "MAYBE")))
                         (:name "On-going Projects"
                          :auto-property "PROJECT"
                          :order 10)))))))))
 ;; }} Org Agenda and Super Agenda tuning
 
-;; Before finalizing with Org Capture, add DATE property to entry
-;; Example: a `w t' capture receives DATE=<today> below the CAPTURED heading,
-;; making it sortable and reviewable without requiring manual bookkeeping.
+;; A project brief can resolve an Org ID outside Hippocampus. Check the saved
+;; files together during review so those links work without widening the graph.
+(defun mc/org-review-files (directory)
+  "List plain Org files under DIRECTORY, including older capture years."
+  (when (file-directory-p directory)
+    (directory-files-recursively directory "\\.org\\'")))
+
+(defun mc/org-scan-review-file (file)
+  "Collect IDs, link targets, references and open action lines from FILE."
+  (with-temp-buffer
+    (insert-file-contents file)
+    (let ((org-inhibit-startup t)
+          ids anchors links actions)
+      (delay-mode-hooks (org-mode))
+      (org-element-map (org-element-parse-buffer) '(node-property headline link)
+        (lambda (element)
+          (let ((line (line-number-at-pos (org-element-property :begin element))))
+            (pcase (org-element-type element)
+              ('node-property
+               (let ((value (org-element-property :value element)))
+                 (pcase (upcase (org-element-property :key element))
+                   ("ID" (push (cons value line) ids))
+                   ("CUSTOM_ID" (push (concat "#" value) anchors)))))
+              ('headline
+               (push (concat "*" (org-element-property :raw-value element)) anchors)
+               (when (eq (org-element-property :todo-type element) 'todo)
+                 (push line actions)))
+              ('link
+               (let ((type (org-element-property :type element))
+                     (path (org-element-property :path element)))
+                 (when (or (equal type "id")
+                           (and (equal type "file") (string-suffix-p ".org" path)
+                                (not (file-remote-p path))))
+                   (push (list file line type path (org-element-property :search-option element))
+                         links))))))))
+      (list :ids ids :anchors anchors :links links :actions actions))))
+
+(defun mc/org-review-link-issues (links ids anchors base)
+  "Check LINKS against the ID and file indexes for the three areas under BASE."
+  (let (issues)
+    (pcase-dolist (`(,source ,line ,type ,path ,search) links)
+      (if (equal type "id")
+          (unless (gethash path ids)
+            (push (list source line (concat "Unresolved ID " path)) issues))
+        (let* ((target (expand-file-name path (file-name-directory source)))
+               (targets (gethash target anchors 'unscanned)))
+          (cond
+           ((and (string-prefix-p base target) (not (file-exists-p target)))
+            (push (list source line (concat "Missing file " path)) issues))
+           ((and (not (eq targets 'unscanned)) search
+                 (string-match-p "\\`[#*]" search) (not (member search targets)))
+            (push (list source line (concat "Missing target " search)) issues))))))
+    issues))
+
+(defun mc/org-review-issues (files)
+  "Report broken references, missing nodes and actions left in briefs in FILES."
+  (require 'org-id)
+  (let* ((base (file-name-as-directory (expand-file-name org-base-directory)))
+         (briefs (concat base "stdout/ideas/box/"))
+         (roam (file-name-as-directory org-roam-directory))
+         (ids (make-hash-table :test 'equal))
+         (anchors (make-hash-table :test 'equal))
+         links issues)
+    (dolist (file files)
+      (let* ((scan (mc/org-scan-review-file file))
+             (file-ids (plist-get scan :ids)))
+        (puthash file (plist-get scan :anchors) anchors)
+        (setq links (nconc (plist-get scan :links) links))
+        (pcase-dolist (`(,id . ,line) file-ids)
+          (when (gethash id ids)
+            (push (list file line (concat "Duplicate ID " id)) issues))
+          (puthash id file ids))
+        (when (and (string-prefix-p roam file) (not file-ids))
+          (push (list file 1 "No Org-roam node") issues))
+        (when (string-prefix-p briefs file)
+          (dolist (line (plist-get scan :actions))
+            (push (list file line "Review action outside the agenda") issues)))))
+    (nconc (nreverse issues) (mc/org-review-link-issues links ids anchors base))))
+
+(defun mc/org-weekly-review (&optional _match)
+  "Open the weekly review without changing a capture or promoting an idea."
+  (interactive)
+  (let* ((base (file-name-as-directory (expand-file-name org-base-directory)))
+         (files (append (mc/org-review-files org-directory)
+                        (mc/org-review-files org-roam-directory)
+                        (mc/org-review-files (concat base "stdout"))))
+         (issues (mc/org-review-issues files)))
+    (pop-to-buffer "*Org weekly review*")
+    (let ((inhibit-read-only t))
+      (erase-buffer)
+      (org-mode)
+      (setq default-directory base)
+      (insert "#+title: Weekly review\n\n"
+              "[[file:hippocampus/notes/productivity/external-brain.org::*Weekly review][Review checklist]]\n\n"
+              "* Process captures\n"
+              "- [[file:external-brain/agenda/index.org::*PARKING LOT][Personal tasks]]\n"
+              "- [[file:external-brain/agenda/work.org::*CAPTURED][Work tasks]]\n")
+      (dolist (file files)
+        (let ((path (file-relative-name file base)))
+          (when (string-match-p "\\`external-brain/\\(?:notes\\|ideas/parking-lot\\)/" path)
+            (insert (format "- [[file:%s][%s]]\n" path path)))))
+      (insert "\n* Review projects and waiting items\n"
+              "Use org-agenda o for the overview, p and w for active projects, f for later.\n"
+              "Check the [[file:stdout/ideas/box/][Idea Box]] for decisions and "
+              "[[file:hippocampus/notes/][Hippocampus]] for reusable explanations.\n\n"
+              "* Check saved notes and links\n")
+      (if issues
+          (pcase-dolist (`(,file ,line ,reason) issues)
+            (let ((path (file-relative-name file base)))
+              (insert (format "- [[file:%s::%d][%s, line %d]] %s\n" path line path line reason))))
+        (insert (format "No issues found in %d Org files.\n" (length files))))
+      (goto-char (point-min))
+      (set-buffer-modified-p nil)
+      (setq buffer-read-only t))))
+
+;; A capture date lets us sort the inbox without inventing a deadline.
 (defun mc/org-capture-add-date-h ()
   "Add DATE property to the captured item."
   (interactive)
   (org-set-property "DATE" (format-time-string +org-capture-timestamp-format)))
 (add-hook! 'org-capture-mode-hook #'mc/org-capture-add-date-h)
 
-;; Code based mostly on file+headline part of org-capture-set-target-location
-;; Look for a headline that matches a custom format. If it's found then insert
-;; it; otherwise position the cursor at the end of the subtree.
-;; Journal, idea, and work-log captures use this to reuse one dated heading per
-;; day instead of creating a new top-level heading for every quick entry.
-(defun mc/org-capture-find-time-heading (time-string)
-  "Find or create the headline described by TIME-STRING."
-  (let ((search-for (format-time-string time-string)))
+;; Journal entries, ideas and work logs share Org Journal's date format.
+;; Follow the file+headline lookup in `org-capture-set-target-location' so
+;; a second capture on the same day lands under the existing heading.
+(defun mc/org-capture-find-time-heading ()
+  "Move to the end of today's subtree, creating the heading if needed."
+  (let ((search-for (format-time-string org-journal-date-format)))
     (goto-char (point-min))
     (unless (derived-mode-p 'org-mode)
       (error "Target buffer \"%s\" must use Org mode" (current-buffer)))
@@ -192,92 +300,73 @@
          nil t)
         (goto-char (line-beginning-position))
 
-      ;; Headline doesn't exist yet, create one and set the base properties.
       (goto-char (point-min))
-      (or (bolp) (insert "\n"))
       (insert "* " search-for "\n")
       (beginning-of-line 0)
 
-      ;; Match Org Journal's base properties so captures remain searchable.
       (org-set-property "CREATED" (format-time-string "%Y%m%d"))
       (org-set-property "DATE" (format-time-string "<%F %a>")))
 
     (org-end-of-subtree)))
 
-(after! org (setq org-capture-templates
-                  (doct '(
-                          ;; Parking Lot for notes to be processed later into
-                          ;; "external brain"
-                          ("Note" :keys "n"
-                           :file +org-capture-notes-file
-                           :headline "INBOX"
-                           :template "* %?\n%i\n%a"
-                           :prepend t)
+(after! org
+  (setq org-capture-templates
+        (doct
+         '(("Note" :keys "n"
+            :file (lambda () (mc/org-capture-year-file 'notes))
+            :headline "INBOX"
+            :template "* %?\n%i\n%a"
+            :prepend t)
 
-                          ;; Parking Lot for ideas that quickly pop to mind and
-                          ;; have to be captured somewhere before it fade-away
-                          ("Ideas (Parking Lot)" :keys "i"
-                           :type plain
-                           :file +org-capture-ideas-file
-                           :function (lambda ()
-                                       (mc/org-capture-find-time-heading
-                                        org-journal-date-format))
-                           :template "** \n%i%?"
-                           :prepend t)
+           ("Ideas (Parking Lot)" :keys "i"
+            :type plain
+            :file (lambda () (mc/org-capture-year-file "ideas/parking-lot/%Y/index.org"))
+            :function mc/org-capture-find-time-heading
+            :template "** \n%i%?"
+            :prepend t)
 
-                          ;; Create entries similar to Org Journal from Org
-                          ;; Capture
-                          ("Journal" :keys "j"
-                           :type plain
-                           :file +org-capture-journal-file
-                           ;; Matches the defined format for Org Journal
-                           :function (lambda ()
-                                       (mc/org-capture-find-time-heading
-                                        org-journal-date-format))
-                           :template "** %(format-time-string \"%H:%M\")\n%?"
-                           :prepend nil)
+           ("Journal" :keys "j"
+            :type plain
+            :file (lambda () (mc/org-capture-year-file 'journal))
+            :function mc/org-capture-find-time-heading
+            :template "** %(format-time-string \"%H:%M\")\n%?"
+            :prepend nil)
 
-                          ;; Capture tasks TODO later
-                          ("To-Do" :keys "t"
-                           :file +org-capture-personal-todo-file
-                           :warn nil ; No, I'm not missing the leading '*'
-                           :headline "PARKING LOT"
-                           :template "** MAYBE %?\n%^{PROJECT}p"
-                           :prepend t)
+           ;; Capture the task now. Decide whether it belongs in TODO during review.
+           ("To-Do" :keys "t"
+            :file +org-capture-personal-todo-file
+            :warn nil
+            :headline "PARKING LOT"
+            :template "** MAYBE %?\n%^{PROJECT}p"
+            :prepend t)
 
-                          ;; Work related templates are similar to the personal
-                          ;; ones, but commonly stored in either "work.org" file
-                          ;; or a "work" dir (as prefix)
-                          ("Work" :keys "w"
-                           :children (("Ideas (Parking Lot)" :keys "i"
-                                       :type plain
-                                       :file +org-capture-work-ideas-file
-                                       :function (lambda ()
-                                                   (mc/org-capture-find-time-heading
-                                                    org-journal-date-format))
-                                       :template "** \n%i%?"
-                                       :prepend t)
-                                      ("Note" :keys "n"
-                                       :file +org-capture-work-notes-file
-                                       :headline "INBOX"
-                                       :template "* %?\n%i\n%a"
-                                       :prepend t)
-                                      ("To-Do" :keys "t"
-                                       :file +org-capture-work-todo-file
-                                       :warn nil ; Not missing here as well
-                                       :headline "CAPTURED"
-                                       :template "** MAYBE %?\n%^{PROJECT}p"
-                                       :prepend t)
-                                      ;; Work logs are entries similar to journal but for
-                                      ;; tasks complete at work (to share in the stand-up
-                                      ;; daily)
-                                      ("Log" :keys "l"
-                                       :type plain
-                                       :file +org-capture-logs-file
-                                       ;; Matches the defined format for Org Journal
-                                       :function (lambda ()
-                                                   (mc/org-capture-find-time-heading
-                                                    org-journal-date-format))
-                                       :template "** %(format-time-string \"%H:%M\")\n%?"
-                                       :prepend nil)))))))
+           ("Work" :keys "w"
+            :children
+            (("Ideas (Parking Lot)" :keys "i"
+              :type plain
+              :file (lambda () (mc/org-capture-year-file "ideas/parking-lot/%Y/work.org"))
+              :function mc/org-capture-find-time-heading
+              :template "** \n%i%?"
+              :prepend t)
+
+             ("Note" :keys "n"
+              :file (lambda () (mc/org-capture-year-file "notes/%Y/work.org"))
+              :headline "INBOX"
+              :template "* %?\n%i\n%a"
+              :prepend t)
+
+             ("To-Do" :keys "t"
+              :file +org-capture-work-todo-file
+              :warn nil
+              :headline "CAPTURED"
+              :template "** MAYBE %?\n%^{PROJECT}p"
+              :prepend t)
+
+             ;; Keep completed work in chronological order for the daily stand-up.
+             ("Log" :keys "l"
+              :type plain
+              :file (lambda () (mc/org-capture-year-file "logs/%Y/index.org"))
+              :function mc/org-capture-find-time-heading
+              :template "** %(format-time-string \"%H:%M\")\n%?"
+              :prepend nil)))))))
 ;; }} Org mode and the gang
