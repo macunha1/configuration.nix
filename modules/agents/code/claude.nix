@@ -106,6 +106,7 @@ let
   claudeLauncher = pkgs.writeShellScriptBin "claude" ''
     export XDG_CONFIG_HOME="''${XDG_CONFIG_HOME:-$HOME/.config}"
     ${shellExports claudeEnvVars}
+    ${shellExports (config.modules.agents.integrations.launcherEnv.claude or { })}
     model_args=(--model ${escapeShellArg config.modules.agents.code.claude.model})
     for argument in "$@"; do
       case "$argument" in
@@ -123,6 +124,16 @@ let
       "''${model_args[@]}" \
       "$@"
   '';
+
+  claudeFiles = {
+    "claude/settings.json" = {
+      force = true;
+      source = claudeSettingsJson;
+    };
+    # Keep the PATH entry stable across switches. Long-lived shells otherwise
+    # keep launching the previous generation's settings and MCP servers.
+    "claude/bin".source = "${claudeLauncher}/bin";
+  };
 in
 {
   options.modules.agents.code.claude = {
@@ -164,7 +175,8 @@ in
 
     (platformPath {
       inherit config isDarwin;
-      paths = [ "${claudeLauncher}/bin" ];
+      # NixOS renders the session PATH for every user.
+      paths = [ ((if isDarwin then xdg.concrete else xdg.shell).config "claude/bin") ];
       target = "both";
     })
 
@@ -178,17 +190,11 @@ in
     (
       if isDarwin then
         {
-          xdg.configFile."claude/settings.json" = {
-            force = true;
-            source = claudeSettingsJson;
-          };
+          xdg.configFile = claudeFiles;
         }
       else
         {
-          home.configFile."claude/settings.json" = {
-            force = true;
-            source = claudeSettingsJson;
-          };
+          home.configFile = claudeFiles;
         }
     )
   ]);

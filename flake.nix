@@ -92,6 +92,7 @@
           pkg:
           builtins.elem (lib.getName pkg) [
             "claude-code"
+            "context-mode"
             "terraform"
             "terraform-bin"
           ];

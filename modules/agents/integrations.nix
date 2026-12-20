@@ -112,6 +112,12 @@ in
       description = "MCP servers contributed by agent integration modules.";
     };
 
+    launcherEnv = mkOption {
+      type = types.attrsOf (types.attrsOf types.str);
+      default = { };
+      description = "Environment variables needed by the agent and its subprocesses, keyed by agent.";
+    };
+
     hooks = mkOption {
       type = types.attrsOf (types.attrsOf (types.listOf hookGroupType));
       default = { };

@@ -15,6 +15,7 @@ let
 
   enabledUnfreePackages =
     optionals config.modules.agents.code.claude.enable [ "claude-code" ]
+    ++ optionals config.modules.agents.plugins.context-mode.enable [ "context-mode" ]
     ++ optionals config.modules.networking.terraform.enable [
       (getName config.modules.networking.terraform.package)
     ]
