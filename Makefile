@@ -99,8 +99,13 @@ help:
 	@printf '%s\n' '  gc              Collect old NixOS generations and garbage'
 	@printf '%s\n' '  clean           Remove ./result'
 
+# Nix fetches from its Git cache, where this checkout's gitdir includes don't apply.
 update:
-	@$(NIX) flake update $(NIX_FLAGS)
+	@if [ -z "$${GIT_SSH_COMMAND}" ] && [ -z "$${GIT_SSH}" ] && \
+		ssh_command=$$(git config --get core.sshCommand); then \
+		export GIT_SSH_COMMAND="$${ssh_command}"; \
+	fi; \
+	$(NIX) flake update $(NIX_FLAGS)
 
 check:
 	@$(NIX) flake check $(NIX_FLAGS) $(NIX_BUILD_FLAGS) --no-update-lock-file $(WORKTREE_FLAKE)

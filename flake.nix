@@ -17,22 +17,25 @@
   };
 
   inputs = {
-    # Core dependencies.
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Resolve moving refs through Git so local SSH rewrites apply and CI can use HTTPS.
+    # Inputs pinned by commit can use GitHub archives without a branch lookup.
 
-    nixlib.url = "github:nix-community/nixpkgs.lib";
+    # Core dependencies.
+    nixpkgs.url = "git+https://github.com/nixos/nixpkgs?ref=nixos-unstable&shallow=1";
+
+    nixlib.url = "git+https://github.com/nix-community/nixpkgs.lib?shallow=1";
 
     # NixOS Hardware contain hardware-specific configurations (e.g. MacOS Wi-Fi
     # drivers, proprietary notebook battery Kernel modules, etc) that helps
     # speeding up the NixOS setup on some machines.
     #
-    nixos-hardware.url = "github:nixos/nixos-hardware";
+    nixos-hardware.url = "git+https://github.com/nixos/nixos-hardware?shallow=1";
     nixos-hardware.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager/master";
+    home-manager.url = "git+https://github.com/nix-community/home-manager?ref=master&shallow=1";
     home-manager.inputs.nixpkgs.follows = "nixlib";
 
-    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.url = "git+https://github.com/hercules-ci/flake-parts?shallow=1";
     flake-parts.inputs.nixpkgs-lib.follows = "nixlib";
 
     # flake-compat = {
@@ -41,7 +44,7 @@
     # };
 
     # Extras
-    emacs-overlay.url = "github:nix-community/emacs-overlay";
+    emacs-overlay.url = "git+https://github.com/nix-community/emacs-overlay?shallow=1";
     serena.url = "github:oraios/serena/6e5c3776d4e67befaab7c290bc29b0279c98d1ed";
     serena.inputs.nixpkgs.follows = "nixpkgs";
     doom-emacs = {
@@ -54,7 +57,7 @@
     };
 
     awesomewm-screenlock-plugin = {
-      url = "github:macunha1/awesomewm-screenlock-plugin";
+      url = "git+https://github.com/macunha1/awesomewm-screenlock-plugin?shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

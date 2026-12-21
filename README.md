@@ -112,6 +112,30 @@ into a mounted target filesystem from a NixOS installer environment. Linux
 targets invoke `sudo` automatically; macOS uses the normal user-level Home
 Manager activation.
 
+## Updating flake inputs
+
+`make update` refreshes `flake.lock`. Nix resolves branches with shallow Git
+fetches, so those lookups don't count against GitHub's API limit for your IP
+address. The public HTTPS URLs also work in CI.
+
+To use SSH for all GitHub repositories, add this [Git URL rewrite](https://git-scm.com/docs/git-config)
+to your private `~/.config/home-manager/local.nix`.
+
+```nix
+programs.git.settings.url."git@github.com:".insteadOf = "https://github.com/";
+```
+
+Nix runs Git from its cache. To keep the same SSH identity, `make update`
+forwards the checkout's `core.sshCommand` unless you set `GIT_SSH_COMMAND`
+or `GIT_SSH`.
+
+For Git over HTTPS, set `modules.shell.git.credentialManager.enable = true;`
+to use [Git Credential Manager](https://docs.github.com/en/get-started/git-basics/caching-your-github-credentials-in-git).
+Nix's `github:` fetcher handles API authentication separately through
+[`access-tokens`](https://nix.dev/manual/nix/2.35/command-ref/conf-file.html#conf-access-tokens).
+Keep tokens in a private `~/.config/nix/nix.conf` (mode `0600`) outside the
+repository and the Nix store.
+
 ## Validate Before Pushing
 
 Run the GitHub Actions checks and build `nixbox` as `runner` on `x86_64-linux`:

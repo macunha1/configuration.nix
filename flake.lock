@@ -10,15 +10,16 @@
       "locked": {
         "lastModified": 1796029803,
         "narHash": "sha256-0Zetg2NMzc9jIBCOwNcZFMJLIfCSli19zRrk/peAr1c=",
-        "owner": "macunha1",
-        "repo": "awesomewm-screenlock-plugin",
+        "ref": "refs/heads/main",
         "rev": "216ed8bbe6b9970a4cdb9c6007bd170d49ca3cc5",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/macunha1/awesomewm-screenlock-plugin"
       },
       "original": {
-        "owner": "macunha1",
-        "repo": "awesomewm-screenlock-plugin",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/macunha1/awesomewm-screenlock-plugin"
       }
     },
     "cachix": {
@@ -146,17 +147,18 @@
         "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1797799368,
-        "narHash": "sha256-JXoVq2euLtDdSUn5/Hm2qlHiGhCF8SzXzX0+eWceIvk=",
-        "owner": "nix-community",
-        "repo": "emacs-overlay",
-        "rev": "2c1d5ffa72ea63790132fd22731aa3a586d0e814",
-        "type": "github"
+        "lastModified": 1797828176,
+        "narHash": "sha256-+pcJAGAJufpLPdqxpUKDqKSKx8H+Hpt96OhMMNXSt8Q=",
+        "ref": "refs/heads/master",
+        "rev": "c4c7f28a1dfae13e13e508e7bdceef3a2fd5f17e",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/emacs-overlay"
       },
       "original": {
-        "owner": "nix-community",
-        "repo": "emacs-overlay",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/emacs-overlay"
       }
     },
     "flake-compat": {
@@ -206,15 +208,16 @@
       "locked": {
         "lastModified": 1796169493,
         "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
+        "ref": "refs/heads/main",
         "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/hercules-ci/flake-parts"
       },
       "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/hercules-ci/flake-parts"
       }
     },
     "flake-utils": {
@@ -286,18 +289,19 @@
         ]
       },
       "locked": {
-        "lastModified": 1797701612,
-        "narHash": "sha256-vsrt3LMW0FZYh1oYJD2IWq3IHsS3ec9Js1DhaBrWd3U=",
-        "owner": "nix-community",
-        "repo": "home-manager",
-        "rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
-        "type": "github"
+        "lastModified": 1797815796,
+        "narHash": "sha256-DVhh6FBWhNCP/NzgtHKktI8FXm163JDjpX1DCwShFcg=",
+        "ref": "master",
+        "rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/home-manager"
       },
       "original": {
-        "owner": "nix-community",
         "ref": "master",
-        "repo": "home-manager",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/home-manager"
       }
     },
     "nix": {
@@ -378,15 +382,16 @@
       "locked": {
         "lastModified": 1797735827,
         "narHash": "sha256-2YBbqQ5kDOS2JePx0LRc8iPNMWu5a0SHm7TiB3ai7DA=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
+        "ref": "refs/heads/master",
         "rev": "e524265a2cfb2731d902a46a08ce8f6f8a58d7c4",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/nixpkgs.lib"
       },
       "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nix-community/nixpkgs.lib"
       }
     },
     "nixos-hardware": {
@@ -398,15 +403,16 @@
       "locked": {
         "lastModified": 1797081500,
         "narHash": "sha256-9IrIkP24q8lL2Qz/8d5hYRzlhDS9XdkPXGpvbwTc368=",
-        "owner": "nixos",
-        "repo": "nixos-hardware",
+        "ref": "refs/heads/master",
         "rev": "30df15cf202a5afb53eb10139ae6b8dc7ab2c920",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nixos/nixos-hardware"
       },
       "original": {
-        "owner": "nixos",
-        "repo": "nixos-hardware",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nixos/nixos-hardware"
       }
     },
     "nixpkgs": {
@@ -445,16 +451,17 @@
       "locked": {
         "lastModified": 1797460341,
         "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
+        "ref": "nixos-unstable",
         "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nixos/nixpkgs"
       },
       "original": {
-        "owner": "nixos",
         "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/nixos/nixpkgs"
       }
     },
     "pyproject-build-systems": {
