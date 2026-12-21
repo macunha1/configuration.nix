@@ -6,12 +6,13 @@
 ;;
 ;; Storage model (from the original External Brain index and its successor
 ;; notes):
-;;   external-brain/agenda   current actions and their execution timeline
+;;   external-brain/agenda   captures to refine, current actions and their history
 ;;   external-brain/logs     time-bound work evidence for stand-ups/reviews
 ;;   external-brain/journal  chronological personal context
 ;;   external-brain/notes    quick capture awaiting refinement
 ;;   hippocampus             durable, linked knowledge and Org-roam hub notes
 ;;   stdout/ideas/box        screened ideas ready for research or execution
+;;   arcarius/ideas/box      retired briefs to search for related ideas
 ;;   stdout                  publishable output derived from the system
 ;;
 ;; Keep the decision in the brief and its next action in the agenda. Link the
@@ -19,17 +20,17 @@
 ;;
 ;; Choose a template in `M-x org-capture'.
 ;;   n    transient note -> external-brain/notes/<year>/index.org :: INBOX
-;;   i    fleeting idea -> external-brain/ideas/parking-lot/<year>/index.org
+;;   i    personal idea -> external-brain/agenda/index.org :: PARKING LOT
 ;;   j    journal entry -> external-brain/journal/<year>/index.org
 ;;   t    personal task -> external-brain/agenda/index.org :: PARKING LOT
-;;   w i  work idea -> external-brain/ideas/parking-lot/<year>/work.org
+;;   w i  work idea -> external-brain/agenda/work.org :: PARKING LOT
 ;;   w n  work note -> external-brain/notes/<year>/work.org :: INBOX
-;;   w t  work task -> external-brain/agenda/work.org :: CAPTURED
+;;   w t  work task -> external-brain/agenda/work.org :: PARKING LOT
 ;;   w l  completed-work log -> external-brain/logs/<year>/index.org
 ;;
-;; Park a distracting idea with i or w i and return to the current task.
-;; During review, decide whether to drop it, develop a note or promote a
-;; project by hand. See hippocampus/notes/productivity/ideas-boxes.org.
+;; A parked TODO is a reminder to refine the capture and file it where it
+;; belongs. Decide whether to take on the work during review.
+;; See hippocampus/notes/productivity/ideas-boxes.org.
 ;;
 ;; Choose a view in `M-x org-agenda'.
 ;;   o  overview across deadlines, priorities, projects, WAIT, and MAYBE
@@ -107,6 +108,12 @@
       org-agenda-include-deadlines t
       org-agenda-compact-blocks t)
 
+(defun mc/org-parking-lot-item-p (item)
+  "Return non-nil when agenda ITEM is under a top-level PARKING LOT."
+  (when-let* ((marker (org-find-text-property-in-string 'org-marker item)))
+    (org-with-point-at marker
+      (equal (car (org-get-outline-path)) "PARKING LOT"))))
+
 (setq org-agenda-custom-commands
       '(("r" "Weekly review" mc/org-weekly-review "")
         ("o" "Overview"
@@ -125,6 +132,9 @@
                            (:name "High Priority"
                             :priority "A"
                             :order 5)
+                           (:name "Parking Lot"
+                            :pred mc/org-parking-lot-item-p
+                            :order 10)
                            (:name "Projects"
                             :auto-property "PROJECT"
                             :order 14)
@@ -258,11 +268,12 @@
       (insert "#+title: Weekly review\n\n"
               "[[file:hippocampus/notes/productivity/external-brain.org::*Weekly review][Review checklist]]\n\n"
               "* Process captures\n"
-              "- [[file:external-brain/agenda/index.org::*PARKING LOT][Personal tasks]]\n"
-              "- [[file:external-brain/agenda/work.org::*CAPTURED][Work tasks]]\n")
+              "Refine each capture and move it to its destination or drop it.\n"
+              "- [[file:external-brain/agenda/index.org::*PARKING LOT][Personal Parking Lot]]\n"
+              "- [[file:external-brain/agenda/work.org::*PARKING LOT][Work Parking Lot]]\n")
       (dolist (file files)
         (let ((path (file-relative-name file base)))
-          (when (string-match-p "\\`external-brain/\\(?:notes\\|ideas/parking-lot\\)/" path)
+          (when (string-prefix-p "external-brain/notes/" path)
             (insert (format "- [[file:%s][%s]]\n" path path)))))
       (insert "\n* Review projects and waiting items\n"
               "Use org-agenda o for the overview, p and w for active projects, f for later.\n"
@@ -285,7 +296,7 @@
   (org-set-property "DATE" (format-time-string +org-capture-timestamp-format)))
 (add-hook! 'org-capture-mode-hook #'mc/org-capture-add-date-h)
 
-;; Journal entries, ideas and work logs share Org Journal's date format.
+;; Journal entries and work logs share Org Journal's date format.
 ;; Follow the file+headline lookup in `org-capture-set-target-location' so
 ;; a second capture on the same day lands under the existing heading.
 (defun mc/org-capture-find-time-heading ()
@@ -318,11 +329,11 @@
             :template "* %?\n%i\n%a"
             :prepend t)
 
-           ("Ideas (Parking Lot)" :keys "i"
-            :type plain
-            :file (lambda () (mc/org-capture-year-file "ideas/parking-lot/%Y/index.org"))
-            :function mc/org-capture-find-time-heading
-            :template "** \n%i%?"
+           ("Idea (Parking Lot)" :keys "i"
+            :file +org-capture-personal-todo-file
+            :warn nil
+            :headline "PARKING LOT"
+            :template "** TODO Refine and file %?\n%i"
             :prepend t)
 
            ("Journal" :keys "j"
@@ -332,21 +343,20 @@
             :template "** %(format-time-string \"%H:%M\")\n%?"
             :prepend nil)
 
-           ;; Capture the task now. Decide whether it belongs in TODO during review.
-           ("To-Do" :keys "t"
+           ("Task (Parking Lot)" :keys "t"
             :file +org-capture-personal-todo-file
             :warn nil
             :headline "PARKING LOT"
-            :template "** MAYBE %?\n%^{PROJECT}p"
+            :template "** TODO Refine and file %?\n%^{PROJECT}p"
             :prepend t)
 
            ("Work" :keys "w"
             :children
-            (("Ideas (Parking Lot)" :keys "i"
-              :type plain
-              :file (lambda () (mc/org-capture-year-file "ideas/parking-lot/%Y/work.org"))
-              :function mc/org-capture-find-time-heading
-              :template "** \n%i%?"
+            (("Idea (Parking Lot)" :keys "i"
+              :file +org-capture-work-todo-file
+              :warn nil
+              :headline "PARKING LOT"
+              :template "** TODO Refine and file %?\n%i"
               :prepend t)
 
              ("Note" :keys "n"
@@ -355,11 +365,11 @@
               :template "* %?\n%i\n%a"
               :prepend t)
 
-             ("To-Do" :keys "t"
+             ("Task (Parking Lot)" :keys "t"
               :file +org-capture-work-todo-file
               :warn nil
-              :headline "CAPTURED"
-              :template "** MAYBE %?\n%^{PROJECT}p"
+              :headline "PARKING LOT"
+              :template "** TODO Refine and file %?\n%^{PROJECT}p"
               :prepend t)
 
              ;; Keep completed work in chronological order for the daily stand-up.

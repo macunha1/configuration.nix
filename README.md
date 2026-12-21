@@ -138,14 +138,19 @@ repository and the Nix store.
 
 ## Validate Before Pushing
 
-Run the GitHub Actions checks and build `nixbox` as `runner` on `x86_64-linux`:
+Run the flake checks locally and build `nixbox` as `runner` on `x86_64-linux`.
 
 ```sh
 make ci
 ```
 
-CI includes tracked worktree changes; add new source files to Git before running.
-Override `CONFIG_USER` and `NIXOS_HOST` to validate another configuration.
+`make ci` includes tracked worktree changes. Add new source files to Git before
+running it. Override `CONFIG_USER` and `NIXOS_HOST` to validate another configuration.
+
+The **Nix Build** and **Nix Flake Update** workflows are manual because
+GitHub-hosted runners can't reliably build `nixbox`. Keep automatic runs
+disabled until a self-hosted NixOS runner can build `nixbox` and cache the
+results.
 
 ## Module Conventions
 

@@ -94,7 +94,7 @@ help:
 	@printf '%s\n' 'Maintenance targets:'
 	@printf '%s\n' '  update          Update flake inputs'
 	@printf '%s\n' '  check           Run flake checks'
-	@printf '%s\n' '  ci              Match Actions: check and build nixbox as runner'
+	@printf '%s\n' '  ci              Check the flake and build nixbox as runner'
 	@printf '%s\n' '  upgrade         Update inputs and switch'
 	@printf '%s\n' '  gc              Collect old NixOS generations and garbage'
 	@printf '%s\n' '  clean           Remove ./result'

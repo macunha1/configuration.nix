@@ -190,6 +190,7 @@ let
     sandbox_mode = config.modules.agents.code.codex.sandboxMode;
     tui = {
       alternate_screen = "never";
+      show_tooltips = false;
       theme = config.modules.agents.code.codex.theme;
     };
   }
