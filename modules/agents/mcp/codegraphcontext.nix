@@ -106,8 +106,8 @@ in
       type = types.str;
       # Use the public archive so Git's HTTPS-to-SSH rewrites cannot require
       # authentication when an agent starts this public package.
-      default = "https://github.com/macunha1/CodeGraphContext/archive/591d13e57dff8918f8886aeb826f8d07ba661394.tar.gz";
-      description = "Pinned Python package source from the fork's feature/agent-code-intelligence branch.";
+      default = "https://github.com/macunha1/CodeGraphContext/archive/cf01d44d82834387c105762d80a8e48bddba0b3a.tar.gz";
+      description = "Pinned Python package source from the fork's main branch.";
     };
 
     enabledTools = mkOption {
