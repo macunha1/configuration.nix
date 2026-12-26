@@ -37,8 +37,8 @@ let
   vimPlugSrc = pkgs.fetchFromGitHub {
     owner = "junegunn";
     repo = "vim-plug";
-    rev = "7e5aae5e1187842cb0b1d8def986e48d481c4410";
-    sha256 = "1hb20bpbif44vl6savp69gwrcc94zhf7c662pzwkzmk5br5hqq3g";
+    rev = "c403804ad386d2f73fed351e6aadf0ee31708c5d";
+    hash = "sha256-bV1YdxBPN3Lsap0Ft7EhdngNo8/eWWOTmptNpsChbtk=";
   };
 
   vimAliases = {

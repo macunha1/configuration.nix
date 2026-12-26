@@ -17,7 +17,7 @@
 
     # Use the latest kernel
     kernelPackages = pkgs.linuxPackages_latest;
-    kernelModules = [ "kvm-intel" ];
+    kernelModules = [ "kvm-amd" ];
     extraModulePackages = [ ];
 
     loader = {

@@ -40,9 +40,9 @@ let
   };
 
   ohMyZshGitPlugin = rec {
-    rev = "93c837fec8e9fe61509b9dff9e909e84f7ebe32d";
+    rev = "85eb471f60886ff4344dc7ede65b247640ccb287";
     url = "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/" + rev + "/plugins/git/git.plugin.zsh";
-    hash = "sha256-lzToZgFVpNxN3yszVytFxPJlTFLhGedxarpc7vK4L5g=";
+    hash = "sha256-kRAdDUD91HQyijPWqFUAy/WRDtoREzd9B/lKa2x8ksE=";
   };
 
   # Canonical git configuration - defined once, used by both platforms.

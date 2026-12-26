@@ -8,19 +8,19 @@
 }:
 
 let
-  version = "0.179.0";
+  version = "0.180.0";
   releases = {
     x86_64-linux = {
       target = "x86_64-unknown-linux-musl";
-      hash = "sha256-2vAqw0F3XH8IBI03Dqf2XXyfrqxPa4iCelz1vVen4ck=";
+      hash = "sha256-3Ml6vAo29XfJcF+ZBuP9+wQVYTidrPHh7Rjj8J8BKKE=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-musl";
-      hash = "sha256-zWz5JNAPMrSOwD11YCDit/yG1syioUdLdob2Jh0HV2M=";
+      hash = "sha256-WDk7d7W5boz9txPAleAi0diugw6ySk/shX5d46HZ/Bo=";
     };
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-I4thi50G8Ona/RPcp68yL/KKDwd27GmLZvBhxz/qKsg=";
+      hash = "sha256-ca410sQTJ0URVapzSTv45INt0477f62KQpHu+ySY3Y0=";
     };
   };
   release = releases.${stdenv.hostPlatform.system};

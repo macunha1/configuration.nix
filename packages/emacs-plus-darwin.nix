@@ -21,27 +21,27 @@ let
     generatedFileWarning
     ;
 
-  version = "30.2-260";
   emacsVersion = "30.2";
-  buildNumber = "260";
+  buildNumber = "292";
+  version = "${emacsVersion}-${buildNumber}";
 
   platform =
     {
       x86_64-darwin = {
         name = "x86_64-15";
-        hash = "sha256-5fwn3AkSTgWpVsBPZCQUjEsbeLXXLrIjYI3o2O7e8R0=";
+        hash = "sha256-bwpkp/xp61oWj3Mwn7IHoXIVZ8DiuUViKgpAf/At0Mo=";
       };
       "aarch64-darwin-26" = {
         name = "arm64-26";
-        hash = "sha256-ue2C/FNV6JlZLoMrSMoyYl6AbypR47gw3o1NxbJsx44=";
+        hash = "sha256-mzSwq4Hqfcm7pEOp5odwsEg8zWGBkgOifXV36UDzsmI=";
       };
       "aarch64-darwin-15" = {
         name = "arm64-15";
-        hash = "sha256-KbjuAvxeg4AdDjN/OANrqAMgTd8M2LO70dmwRFqLWos=";
+        hash = "sha256-ya1VoG1xWmkdoB8mQ6sp6QTp1AG1W9e745DnMGlb5kk=";
       };
       "aarch64-darwin-14" = {
         name = "arm64-14";
-        hash = "sha256-gNTjoq1+ASYbootEPD6kRA07E0gRJZmafSUYm6AnPXA=";
+        hash = "sha256-O1Uo5sjc+8zNGKInpxOYgZoPr++VzLk5hwSNbtf/3tE=";
       };
     }
     .${

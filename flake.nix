@@ -45,14 +45,14 @@
 
     # Extras
     emacs-overlay.url = "git+https://github.com/nix-community/emacs-overlay?shallow=1";
-    serena.url = "github:oraios/serena/6e5c3776d4e67befaab7c290bc29b0279c98d1ed";
+    serena.url = "github:oraios/serena/4ae5e870e05804d7c05f296f199848061670bbcf";
     serena.inputs.nixpkgs.follows = "nixpkgs";
     doom-emacs = {
-      url = "github:doomemacs/doomemacs/6ba99cb50cddc4441963a0ef68f971112ab4807e";
+      url = "github:doomemacs/doomemacs/49213b43777c7bda1f59741aed40e55a6484d2c7";
       flake = false;
     };
     doom-emacs-modules = {
-      url = "github:doomemacs/modules/28f09d8afe81fa47ab83020b072f0dfa2f79dbdb";
+      url = "github:doomemacs/modules/e32ae6987273f5b7f4170ab844b9c9470738a13c";
       flake = false;
     };
 
@@ -217,6 +217,16 @@
               "Code-intelligence ownership or server selection checks failed";
             pkgs.writeText "code-intelligence-checks.json" (builtins.toJSON results);
           checks.serena = pkgs.my.serena.tests.managed-servers;
+          checks.development-runtimes = import ./tests/development-runtimes.nix {
+            inherit lib pkgs;
+            config =
+              if pkgs.stdenv.hostPlatform.isDarwin then
+                self.homeConfigurations.mcunha.config
+              else if system == hostSystems.orbit then
+                self.nixosConfigurations.orbit.config
+              else
+                self.nixosConfigurations.nixbox.config;
+          };
           devShells.default = import ./shell.nix { inherit pkgs; };
         };
 

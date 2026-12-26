@@ -61,7 +61,10 @@ in
     lib.mkMerge [
       (platformPackages {
         inherit isDarwin;
-        packages = [ pkgs.devenv ];
+        # devenv 2.4 embeds Nix 2.35, whose fetchers require libgit2 1.x.
+        packages = [
+          (pkgs.devenv.override { nixVersions.nixComponents_git = pkgs.nixVersions.nixComponents_2_35; })
+        ];
       })
 
       (lib.optionalAttrs (!isDarwin) {

@@ -10,11 +10,11 @@
 }:
 let
   # Upstream develop includes the Tokenizers 1.x adapter from #3185.
-  rev = "ad43de98eaab4e837d9f0c0507cbd11504ed928e";
+  rev = "8815db887bd3c6a078cc9bcdffacecf5f898b408";
   python = python314.pkgs;
 
   # Keep the upgrade local to MemPalace while nixpkgs ships Tokenizers 0.x.
-  wheels = {
+  tokenizerWheels = {
     x86_64-linux = {
       platform = "manylinux2014_x86_64.manylinux_2_17_x86_64";
       hash = "sha256-GOh6ki8QmVGaA8cqUVyXmN/czj2cvZ5NZfRFnZWGSd0=";
@@ -38,7 +38,7 @@ let
       dist = "cp311";
       python = "cp311";
       abi = "abi3";
-      inherit (wheels.${stdenv.hostPlatform.system}) platform hash;
+      inherit (tokenizerWheels.${stdenv.hostPlatform.system}) platform hash;
     };
     nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
     buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
@@ -46,28 +46,59 @@ let
     pythonImportsCheck = [ "tokenizers" ];
   };
 
-  # Reuse the nixpkgs-built Rust extension and give Chroma the same tokenizer.
-  chromadb = python.buildPythonPackage {
-    inherit (python.chromadb) pname version;
+  chromaWheels = {
+    x86_64-linux = {
+      platform = "manylinux_2_17_x86_64.manylinux2014_x86_64";
+      hash = "sha256-zAmz33blpcs4au0nFaLuoVLjlJ+eG6k8cRlQU3d0mSk=";
+    };
+    aarch64-linux = {
+      platform = "manylinux_2_17_aarch64.manylinux2014_aarch64";
+      hash = "sha256-kZLREb1mIkFiWGeWIzPZk2mgB2mlD4svWMs4hzEnTX4=";
+    };
+    aarch64-darwin = {
+      platform = "macosx_11_0_arm64";
+      hash = "sha256-gUuclWFzd/ZQHldX1j3921VKKDp3Och7n6VzhQF05vM=";
+    };
+  };
+
+  # Use Chroma's published Rust bindings with the same tokenizer as MemPalace.
+  chromadb = python.buildPythonPackage rec {
+    pname = "chromadb";
+    version = "1.5.9";
     format = "wheel";
-    src = python.chromadb.dist;
-    unpackPhase = ''
-      mkdir dist
-      cp "$src"/*.whl dist/
+    src = fetchPypi {
+      inherit pname version format;
+      dist = "cp39";
+      python = "cp39";
+      abi = "abi3";
+      inherit (chromaWheels.${stdenv.hostPlatform.system}) platform hash;
+    };
+    nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
+    buildInputs = lib.optionals stdenv.hostPlatform.isLinux [ stdenv.cc.cc.lib ];
+    dependencies = lib.remove python.tokenizers python.chromadb.dependencies ++ [
+      python.build
+      tokenizers
+    ];
+    # Match nixpkgs' opt-in telemetry default.
+    postInstall = ''
+      substituteInPlace "$out/${python314.sitePackages}/chromadb/config.py" \
+        --replace-fail "anonymized_telemetry: bool = True" "anonymized_telemetry: bool = False"
     '';
-    dependencies = lib.remove python.tokenizers python.chromadb.dependencies ++ [ tokenizers ];
-    pythonImportsCheck = [ "chromadb" ];
+    pythonImportsCheck = [
+      "chromadb"
+      "chromadb_rust_bindings"
+    ];
   };
 
   mempalace = python.buildPythonPackage {
     pname = "mempalace";
-    version = "3.12.0";
+    version = "3.13.0";
     pyproject = true;
     src = fetchFromGitHub {
       owner = "MemPalace";
       repo = "mempalace";
       inherit rev;
-      hash = "sha256-LgrDHpcuclj2YbqTBqPwdx/86IfS2bQO3kndhcGhbBM=";
+      hash = "sha256-Z5f4Z2bCNFIyZsFd9bMvixR0voTog/itke1u+OR6AFk=";
     };
     build-system = [ python.hatchling ];
     dependencies = [
@@ -106,12 +137,36 @@ stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
 
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    export HOME="$TMPDIR"
+    ${runtime}/bin/python3 - <<'PY'
+    import tempfile
+    import chromadb
+    from mempalace.backends.chroma import ChromaCollection
+
+    with tempfile.TemporaryDirectory() as directory:
+        assert not chromadb.config.Settings().anonymized_telemetry
+        client = chromadb.PersistentClient(path=directory)
+        collection = ChromaCollection(client.create_collection("smoke", embedding_function=None))
+        collection.add(ids=["one"], documents=["one"], embeddings=[[1.0, 0.0]])
+        client.close()
+        client = chromadb.PersistentClient(path=directory)
+        collection = ChromaCollection(client.get_collection("smoke", embedding_function=None))
+        result = collection.query(query_embeddings=[[1.0, 0.0]], n_results=1)
+        assert result.ids == [["one"]], result
+        client.close()
+    PY
+    runHook postInstallCheck
+  '';
+
   passthru.upstreamRev = rev;
   meta = {
     description = "Local memory search for AI agents with a CLI and MCP server";
     homepage = "https://github.com/MemPalace/mempalace";
     license = lib.licenses.mit;
     mainProgram = "mempalace";
-    platforms = builtins.attrNames wheels;
+    platforms = builtins.attrNames (builtins.intersectAttrs tokenizerWheels chromaWheels);
   };
 }

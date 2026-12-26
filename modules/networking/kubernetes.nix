@@ -56,7 +56,7 @@ let
 
   kubernetesPackages =
     optional config.modules.networking.kubernetes.helm.enable helm
-    ++ optional config.modules.networking.kubernetes.kops.enable kops
+    ++ optional config.modules.networking.kubernetes.kops.enable pkgs.kops
     # GKE exec auth must be available whenever kubectl is managed here. If the
     # GCP module is enabled, it installs this same component-bearing SDK.
     ++ optional (!config.modules.networking.gcp.enable) googleCloudSdkWithGkeAuthPlugin;
@@ -76,26 +76,6 @@ let
   googleCloudSdkWithGkeAuthPlugin = googleCloudSdk.withExtraComponents [
     gkeGcloudAuthPlugin
   ];
-
-  kops = pkgs.kops.overrideAttrs (
-    finalAttrs: _previousAttrs: {
-      version = "1.36.0";
-
-      src = pkgs.fetchFromGitHub {
-        owner = "kubernetes";
-        repo = "kops";
-        rev = "v${finalAttrs.version}";
-        hash = "sha256-KNTASwYkIUqRlXxhwiemTqyGepDCEC1dwjHAf19bRlw=";
-      };
-
-      ldflags = [
-        "-s"
-        "-w"
-        "-X k8s.io/kops.Version=${finalAttrs.version}"
-        "-X k8s.io/kops.GitVersion=${finalAttrs.version}"
-      ];
-    }
-  );
 in
 {
   options.modules.networking.kubernetes = {

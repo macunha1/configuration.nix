@@ -46,7 +46,8 @@ in
 
     languageServer = mkLanguageServerOptions {
       config = config.modules.development.cc.languageServer;
-      package = pkgs.ccls;
+      # ccls uses ElaboratedType, removed in Clang 22.
+      package = pkgs.ccls.override { llvmPackages = pkgs.llvmPackages_21; };
       runtimePackages = [ pkgs.gcc ];
       languageId = "cpp_ccls";
     };

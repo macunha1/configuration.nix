@@ -19,6 +19,10 @@ let
     mkLanguageServerOptions
     mkLanguageServerContribution
     ;
+  inherit (lib.my or (import ../../lib/modules/development/runtimes.nix { inherit lib; }))
+    mkRuntimeOptions
+    mkVersionedCommands
+    ;
   inherit (lib.my or (import ../../lib/generators.nix { inherit lib pkgs; }))
     shellExports
     ;
@@ -39,17 +43,47 @@ let
   pythonPackageManagerPackage =
     pythonPackageManagers.${config.modules.development.python.packageManager};
 
-  pythonPackages = with pkgs.python315.pkgs; [
-    python
+  # Use the pip wheel shipped with each CPython. The unbundled nixpkgs pip
+  # depends on packages that do not yet support every interpreter here.
+  pythonEnvironment =
+    python:
+    python.withPackages (
+      ps:
+      let
+        bundledPip = ps.toPythonModule (
+          pkgs.runCommand "pip-${python.name}" { } ''
+            ${python.interpreter} -Im ensurepip --default-pip --root "$TMPDIR/root"
+            mv "$TMPDIR/root${python}" "$out"
+          ''
+        );
+      in
+      # CPython through 3.11 already installs setuptools with ensurepip.
+      optional (versionAtLeast python.pythonVersion "3.12") ps.setuptools ++ [ bundledPip ]
+    );
 
-    pip # package installer
-    pythonPackageManagerPackage # Python tool manager
+  defaultPython = pythonEnvironment config.modules.development.python.package // {
+    # Sphinx runs from the CPython source root instead of Doc/.
+    doc = config.modules.development.python.package.doc.overrideAttrs (old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace Doc/conf.py \
+          --replace-quiet 'tools/static/search_scorer.js' "$PWD/Doc/tools/static/search_scorer.js"
+      '';
+    });
+  };
 
-    pytest # test runner
-    autopep8 # pep8 prettify
-    flake8 # code lint
-    setuptools # distutils++
-  ];
+  # The default environment already supplies python3.x and pip3.x.
+  versionedPython = mkVersionedCommands {
+    inherit pkgs;
+    name = "python";
+    runtimes = map pythonEnvironment (
+      remove config.modules.development.python.package config.modules.development.python.extraRuntimes
+    );
+    suffix = runtime: runtime.pythonVersion;
+    commands = [
+      "python"
+      "pip"
+    ];
+  };
 
   # XDG-compliant Python paths; concrete on Darwin, shell-expanded on Linux.
   pythonEnvVars = {
@@ -69,49 +103,70 @@ let
   };
 in
 {
-  options.modules.development.python = {
-    enable = mkOption {
-      type = types.bool;
-      default = true;
-    };
-
-    packageManager = mkOption {
-      type = types.enum (attrNames pythonPackageManagers);
-      default = "uv";
-      description = "Python package and tool manager to install.";
-    };
-
-    packageManagerCommand = mkOption {
-      type = types.str;
-      default = config.modules.development.python.packageManager;
-      description = "Command used to run the configured Python package manager.";
-    };
-
-    packageManagerRunCommand = mkOption {
-      type = types.str;
-      default = "${config.modules.development.python.packageManagerCommand} tool run";
-      description = "Command used to run tools with the configured Python package manager.";
-    };
-
-    languageServer = mkLanguageServerOptions {
-      config = config.modules.development.python.languageServer;
-      package = pkgs.zuban;
-      arguments = [ "server" ];
-      runtimePackages = [ pkgs.python315 ];
-      environment = pythonEnvVars;
-      adapter = "generic";
-      extensions = [
-        ".py"
-        ".pyi"
+  options.modules.development.python =
+    mkRuntimeOptions {
+      package = pkgs.python316;
+      extraRuntimes = [
+        pkgs.python314
+        pkgs.python315
       ];
-      languageId = "python";
+    }
+    // {
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+      };
+
+      packageManager = mkOption {
+        type = types.enum (attrNames pythonPackageManagers);
+        default = "uv";
+        description = "Python package and tool manager to install.";
+      };
+
+      packageManagerCommand = mkOption {
+        type = types.str;
+        default = config.modules.development.python.packageManager;
+        description = "Command used to run the configured Python package manager.";
+      };
+
+      packageManagerRunCommand = mkOption {
+        type = types.str;
+        default = "${config.modules.development.python.packageManagerCommand} tool run";
+        description = "Command used to run tools with the configured Python package manager.";
+      };
+
+      languageServer = mkLanguageServerOptions {
+        config = config.modules.development.python.languageServer;
+        package = pkgs.zuban;
+        arguments = [ "server" ];
+        runtimePackages = [ config.modules.development.python.package ];
+        environment = pythonEnvVars;
+        adapter = "generic";
+        extensions = [
+          ".py"
+          ".pyi"
+        ];
+        languageId = "python";
+      };
     };
-  };
 
   config = mkIf config.modules.development.python.enable (mkMerge [
+    {
+      modules.development.python.tools = {
+        pytest = mkDefault pkgs.python314Packages.pytest;
+        autopep8 = mkDefault pkgs.python314Packages.autopep8;
+        flake8 = mkDefault pkgs.python314Packages.flake8;
+      };
+    }
+
     (platformPackages {
       inherit isDarwin;
-      packages = pythonPackages;
+      packages = [
+        defaultPython
+        versionedPython
+        pythonPackageManagerPackage
+      ]
+      ++ attrValues config.modules.development.python.tools;
     })
 
     (platformEnv {

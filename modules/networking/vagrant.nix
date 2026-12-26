@@ -50,7 +50,7 @@ with lib;
       # NOTE: Unofficial Vagrant variables from macunha1/Vagrantfiles
       # Ref: https://github.com/macunha1/Vagrantfiles
       env = {
-        VAGRANT_CPU_CORE = toString config.modules.networking.vagrant.vCpus;
+        VAGRANT_CPU_CORES = toString config.modules.networking.vagrant.vCpus;
         VAGRANT_RAM_GB = toString config.modules.networking.vagrant.ramInGB;
         VAGRANT_PROVIDER = config.modules.networking.vagrant.provider;
         VAGRANT_HOME = config.modules.networking.vagrant.home;
@@ -61,8 +61,8 @@ with lib;
           owner = "macunha1";
           repo = "Vagrantfiles";
 
-          rev = "16a1c428e4fcb8abc411a5de8e914380b5dee796";
-          sha256 = "1f38nrm49vhlr3l0r8x8pq6sqlv5ym0cg17m4yish3i4lq9xh7xl";
+          rev = "38e5ff6624b97b6cd173654a5fa2e26e3ccc124f";
+          hash = "sha256-GUZL9t8Q8LgmKjx36Q0S75mipZ+I4zsNWPpIkJ7AODc=";
         };
 
         recursive = true; # allows to have writable .vagrant dirs inside

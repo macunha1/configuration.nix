@@ -10,14 +10,14 @@
 }:
 
 let
-  version = "2.2.22";
+  version = "2.2.25";
   # The v2 release bundles the server and hooks. Only the v1 importer needs
   # the matching project resolver, journal and SQLite writer from source.
   source = fetchFromGitHub {
     owner = "mksglu";
     repo = "context-mode";
     tag = "v${version}";
-    hash = "sha256-dMS+ofBZVed5Qa9HutPJ/97vraUtpAHGkDJohRGrS6c=";
+    hash = "sha256-OFRClGbz+1LfRefupUJdwvHpQCEuKbBKBjM/8X4b/SQ=";
   };
 in
 stdenvNoCC.mkDerivation {
@@ -25,7 +25,7 @@ stdenvNoCC.mkDerivation {
   inherit version;
   src = fetchurl {
     url = "https://registry.npmjs.org/context-mode/-/context-mode-${version}.tgz";
-    hash = "sha256-0mTGx/4LP9vKnSwTXd72Fpst5E/87E3D6OseErVHDlE=";
+    hash = "sha256-dMK5llK+FJtSYoYIccLE38SYcJy8o+X6pDR4g1AORXM=";
   };
   nativeBuildInputs = [ makeWrapper ];
   dontBuild = true;
